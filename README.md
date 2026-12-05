@@ -1,9 +1,11 @@
 # steer-clear: Can we search for steerable directions in the activation space?
 <p align="center"><img src="./heading-img.png" width=600></p>
-My goal was to address a curious limitation in mech interp: our best tools for finding linear features are confirmatory, i.e., we can find a vector for 'politeness' if we know to look for it (and it exists), but we have no way of discovering important concepts we haven't thought to look for. I arrived at a way to search for interesting linear, steerable behaviors directly, letting them automatically emerge in an unsupervised way. Using **Qwen1.5-14b-instruct**, I found and isolated five behaviors mediated by a single direction, out of 20 that I searched for. Fig. 1 shows the effects of some of the directions on the model outputs.
+My goal was to address a curious limitation in mech interp: our best tools for finding linear features are confirmatory, i.e., we can find a vector for 'politeness' if we know to look for it (and it exists), but we have no way of discovering important concepts we haven't thought to look for. I arrived at a way to search for interesting linear, steerable behaviors directly, letting them automatically emerge in an unsupervised way. Using **Qwen2.5-14B-Instruct**, I found and isolated five behaviors mediated by a single direction, out of 20 that I searched for. Fig. 1 shows the effects of some of the directions on the model outputs.
+
+The 20 directions, the adapters they came from, and the prompts are on Hugging Face: [fringewidth/steer-clear](https://huggingface.co/fringewidth/steer-clear).
 
 ## How do we search for directions?
-- To induce a behavioral change from which I can extract directions, I use 48 rank-2 LoRA adapters, one attached to each transformer block of Qwen1.5-14B, trained with AdamW.
+- To induce a behavioral change from which I can extract directions, I train a rank-2 LoRA-style adapter on the residual stream of Qwen2.5-14B-Instruct (4-bit), shared by all 48 transformer blocks: at each block's output it adds `2 * normalize(h @ A @ B)`. It is trained with AdamW.
 - The approach relies on a modified loss. I first used negative KL divergence to push the finetuned model’s probabilities away from the baseline. This worked, but as expected, the model collapsed into gibberish by spreading probability mass too evenly across tokens. To fix it, I added an auxiliary NLL term on the model’s own sampled token, which encouraged sharper, more confident predictions while still differing from the base. 
 - If P is the baseline output probabilities of the model and Q the finetuned probabilities, the loss function is given by:
 L = α ×-KL(P||Q)) +β × NLL(Q ,sample(Q))  
